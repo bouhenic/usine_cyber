@@ -1,0 +1,5 @@
+echo "PC bureautique — zone 10 ($(hostname -I 2>/dev/null | awk '{print $1}'), passerelle 10.77.10.1 = pare-feu)"
+echo "  ip route                                      la route par défaut passe par le pare-feu"
+echo "  curl -s http://10.77.20.10:8080/api/etat | jq .connecte     consultation DMZ (flux F01)"
+echo "  nmap -sT -Pn -p 22,502,1883,8080 10.77.40.10 10.77.30.10    services visibles depuis ici ?"
+echo "  mbcli lire ir 0 8                             Modbus vers l'automate 10.77.40.10 : refusé en profil protégé"

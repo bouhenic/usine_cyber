@@ -1,0 +1,17 @@
+{
+  "_aide": "Référentiel partagé par le provisionnement ChirpStack et l'émulateur. Clés de démonstration : à régénérer par instance (SEC-07).",
+  "region": "EU868",
+  "fport": 10,
+  "periode_s": 30,
+  "passerelle": { "eui": "a84041ffff000001", "nom": "gw-entrepot", "description": "Passerelle LoRaWAN de l'entrepôt (émulée)" },
+  "application": { "nom": "entrepot", "description": "Capteurs d'ambiance et de porte de l'entrepôt" },
+  "profil": { "nom": "capteur-entrepot-otaa", "description": "Classe A, OTAA, LoRaWAN 1.0.3, EU868" },
+  "capteurs": [
+    { "nom": "entrepot-stockage", "description": "Ambiance de la zone de stockage", "lieu": "stockage",
+      "dev_eui": "70b3d57ed0000101", "join_eui": "0000000000000000", "app_key": "2b7e151628aed2a6abf7158809cf4f3c",
+      "temp_base": 14.0, "hum_base": 62 },
+    { "nom": "entrepot-quais", "description": "Ambiance et porte des quais d'expédition", "lieu": "quais",
+      "dev_eui": "70b3d57ed0000102", "join_eui": "0000000000000000", "app_key": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "temp_base": 11.5, "hum_base": 70 }
+  ]
+}

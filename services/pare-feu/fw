@@ -1,0 +1,25 @@
+#!/bin/bash
+# Commande d'exploitation du pare-feu (docker compose exec pare-feu fw <action>)
+# La politique se modifie dans la console web (http://127.0.0.1:8444) ; ces commandes l'appliquent ou l'affichent.
+RUN=/run/pare-feu
+POL="python3 /opt/pare-feu/politique.py"
+case "${1:-etat}" in
+  etat)
+    python3 - <<'PY'
+import sys; sys.path.insert(0, "/opt/pare-feu"); import politique as P
+print("profil actif :", P.profil_actif())
+for i in P.interfaces(): print(f"  {i['nom']:<16} {' '.join(i['adresses']):<34} {i['libelle']}")
+print("\nRègles utilisées (paquets) :")
+for k, v in sorted(P.compteurs().items(), key=lambda x: -x[1]["paquets"]):
+    if v["paquets"]: print(f"  {v['paquets']:>8}  {k:<16} {P.SYSTEME.get(k, '')}")
+PY
+    ;;
+  regles)        nft list ruleset ;;
+  generer)       $POL generer ;;
+  journal)       tail -n "${2:-30}" $RUN/journal.log ;;
+  profil)        $POL profil "${2:?usage : fw profil protege|permissif}" ;;
+  recharger)     $POL appliquer ;;
+  reinitialiser) $POL reinitialiser ;;
+  zero)          nft reset counters >/dev/null && echo "compteurs remis à zéro" ;;
+  *) echo "usage : fw etat | regles | generer | journal [n] | profil protege|permissif | recharger | reinitialiser | zero"; exit 1 ;;
+esac

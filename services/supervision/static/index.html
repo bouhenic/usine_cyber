@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1016'/%3E%3Cpath d='M5 27V14l6 4v-4l6 4v-4l6 4V7h4v20z' fill='%234fc3f7'/%3E%3C/svg%3E">
+  <title>Usine virtuelle cyber — Supervision</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    { "imports": {
+        "three": "/static/vendor/three.module.js",
+        "three/addons/": "/static/vendor/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="prompt">$</span> usine_cyber <span class="dim">/ embouteillage</span>
+    </div>
+    <div class="badges">
+      <span id="role" class="badge">rôle : …</span>
+      <span id="mode" class="badge">mode : …</span>
+      <span id="cycle" class="badge">état : …</span>
+      <span id="link" class="badge badge-bad" role="status" aria-live="polite">● déconnecté</span>
+      <button id="toggle3d" class="btn btn-small" aria-pressed="false">Vue 2D seule</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section id="view3d" class="view3d" aria-label="Vue 3D de l'usine">
+      <div id="stale" class="stale hidden" role="alert">
+        <strong>DONNÉES PÉRIMÉES</strong>
+        <span id="staleText">aucune mesure récente</span>
+      </div>
+      <div class="hint">Clic : sélectionner · glisser : tourner · molette : zoom</div>
+    </section>
+
+    <aside class="panel">
+      <section class="card">
+        <h2>Synoptique 2D</h2>
+        <svg id="syn" viewBox="0 0 340 170" role="img" aria-label="Synoptique de l'usine">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b7a"/></marker>
+          </defs>
+          <path d="M10 30 H38" class="pipe" id="p-feed" marker-end="url(#arr)"/>
+          <g data-eq="vanne_entree" class="clickable"><polygon id="s-vin" points="18,22 18,38 30,30" class="valve"/><polygon points="30,30 42,22 42,38" class="valve" id="s-vin2"/><text x="30" y="16" class="lbl">V1</text></g>
+          <g data-eq="cuve_a" class="clickable">
+            <rect x="48" y="20" width="56" height="110" class="tank"/>
+            <rect id="s-la" x="49" y="129" width="54" height="0" class="liquid"/>
+            <text x="76" y="145" class="lbl">Cuve A</text><text id="t-la" x="76" y="158" class="val">--</text>
+          </g>
+          <path d="M104 120 H128" class="pipe" id="p-pump-in"/>
+          <g data-eq="pompe" class="clickable"><circle id="s-pump" cx="140" cy="120" r="12" class="pumpc"/><text x="140" y="145" class="lbl">P1</text><text id="t-q" x="140" y="158" class="val">--</text></g>
+          <path d="M152 120 H166 V40 H184" class="pipe" id="p-pump-out" marker-end="url(#arr)"/>
+          <g data-eq="cuve_b" class="clickable">
+            <rect x="186" y="40" width="46" height="90" class="tank"/>
+            <rect id="s-lb" x="187" y="129" width="44" height="0" class="liquid"/>
+            <line id="s-sp" x1="182" x2="236" y1="80" y2="80" class="setpoint"/>
+            <text x="209" y="145" class="lbl">Cuve B</text><text id="t-lb" x="209" y="158" class="val">--</text>
+          </g>
+          <path d="M232 120 H246" class="pipe" id="p-out"/>
+          <g data-eq="vanne_sortie" class="clickable"><polygon id="s-vout" points="246,112 246,128 258,120" class="valve"/><polygon id="s-vout2" points="258,120 270,112 270,128" class="valve"/><text x="258" y="106" class="lbl">V2</text></g>
+          <g data-eq="convoyeur" class="clickable"><rect id="s-conv" x="272" y="126" width="60" height="10" rx="5" class="conv"/><text x="302" y="150" class="lbl">Ligne</text><text id="t-bt" x="302" y="163" class="val">--</text></g>
+        </svg>
+        <p class="legend">Couleurs <em>et</em> textes : <span class="ok">marche/ouvert</span> · <span class="off">arrêt/fermé</span> · <span class="warn">en manœuvre</span></p>
+      </section>
+
+      <section class="card">
+        <h2>Conduite <span id="roHint" class="dim"></span></h2>
+        <div class="row" role="group" aria-label="Mode de marche">
+          <button class="btn mode" data-mode="0">Arrêt</button>
+          <button class="btn mode" data-mode="1">Automatique</button>
+          <button class="btn mode" data-mode="2">Manuel</button>
+        </div>
+        <div class="row eqs" role="group" aria-label="Commandes manuelles">
+          <button class="btn eq" data-eq="pompe">Pompe</button>
+          <button class="btn eq" data-eq="vanne_entree">Vanne entrée</button>
+          <button class="btn eq" data-eq="vanne_sortie">Vanne sortie</button>
+          <button class="btn eq" data-eq="convoyeur">Convoyeur</button>
+        </div>
+        <div class="row">
+          <label for="sp">Consigne B</label>
+          <input id="sp" type="range" min="5" max="95" step="1" value="60">
+          <output id="spv" for="sp">60 %</output>
+          <button id="spApply" class="btn btn-small">Appliquer</button>
+        </div>
+        <ol id="cmdlog" class="cmdlog" aria-live="polite"></ol>
+      </section>
+
+      <section class="card">
+        <h2>Équipement</h2>
+        <label class="sr" for="eqSelect">Choisir un équipement</label>
+        <select id="eqSelect"></select>
+        <div id="eqInfo" class="eqinfo"></div>
+      </section>
+
+      <section class="card" id="iotCard" hidden>
+        <h2>Entrepôt · LoRaWAN</h2>
+        <table class="iot"><thead><tr><th>Capteur</th><th>T °C</th><th>HR %</th><th>Porte</th><th>Batt.</th><th>Vu</th></tr></thead>
+          <tbody id="iotRows"></tbody></table>
+        <p class="legend" id="iotInfo">—</p>
+      </section>
+
+      <section class="card">
+        <h2>Alarmes actives</h2>
+        <ul id="alarms" class="alarms"><li class="dim">—</li></ul>
+      </section>
+
+      <section class="card">
+        <h2>Niveaux (5 min)</h2>
+        <canvas id="chart" width="340" height="110" aria-label="Courbes des niveaux A et B"></canvas>
+        <p class="legend"><span class="la">— niveau A</span> · <span class="lb">— niveau B</span> · <span class="dim">- - consigne B</span></p>
+      </section>
+
+      <section class="card">
+        <h2>Journal</h2>
+        <ol id="events" class="events"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+echo "Poste opérateur / ingénierie — zone 30 · Supervision (10.77.30.20, passerelle 10.77.30.1 = pare-feu)"
+echo "  curl -s http://10.77.30.10:8080/api/etat | python3 -m json.tool | head   IHM locale (flux F02)"
+echo "  mbcli lire ir 0 8        mesures de l'automate 10.77.40.10 : seule la supervision y a droit (F03),"
+echo "                           donc refusé en profil protégé, autorisé en profil permissif (règle P1)"
+echo "  tshark -i eth0 -f 'tcp port 502' -Y modbus   (capture : droits réseau requis)"

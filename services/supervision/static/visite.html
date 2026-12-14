@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1016'/%3E%3Cpath d='M5 27V14l6 4v-4l6 4v-4l6 4V7h4v20z' fill='%234fc3f7'/%3E%3C/svg%3E">
+  <title>Usine virtuelle cyber — Visite</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/visite/visite.css">
+  <script type="importmap">
+    { "imports": { "three": "/static/vendor/three.module.js", "three/addons/": "/static/vendor/jsm/" } }
+  </script>
+</head>
+<body class="visite">
+  <div id="vue" class="vue"></div>
+
+  <div id="viseur" class="viseur hidden">+</div>
+  <div id="lieu" class="hud lieu hidden">—</div>
+  <div id="profil" class="hud profil hidden">—</div>
+  <canvas id="carte" class="hud carte hidden" width="240" height="150" aria-label="Plan du bâtiment"></canvas>
+  <div id="indice" class="hud indice hidden"></div>
+  <div id="toast" class="hud toast hidden" role="status" aria-live="polite"></div>
+  <div id="perime" class="hud perime hidden">DONNÉES PÉRIMÉES — l'usine n'est plus observée en direct</div>
+  <div id="fiche" class="hud fiche hidden"></div>
+  <div id="cctvHud" class="hud cctv hidden"><b id="cctvNom">CAM</b> <span id="cctvHeure"></span><span class="dim"> · ← → changer de caméra · E quitter</span></div>
+
+  <section id="accueil" class="ecran-plein">
+    <div class="carte-accueil">
+      <h1><span class="prompt">$</span> usine_cyber <span class="dim">/ visite</span></h1>
+      <p>Choisissez votre profil : il détermine le badge que vous portez et les portes qu'il ouvre.</p>
+      <div id="choixProfil" class="profils" role="radiogroup" aria-label="Profil"></div>
+      <button id="entrer" class="btn btn-grand">Entrer dans l'usine</button>
+      <table class="touches">
+        <tr><td><kbd>Z Q S D</kbd> / <kbd>W A S D</kbd> / flèches</td><td>se déplacer</td></tr>
+        <tr><td>souris</td><td>regarder</td></tr>
+        <tr><td><kbd>Maj</kbd></td><td>courir</td></tr>
+        <tr><td><kbd>E</kbd></td><td>badger, ouvrir un écran, examiner</td></tr>
+        <tr><td><kbd>Échap</kbd></td><td>pause / fermer une application</td></tr>
+      </table>
+      <p id="etatAssets" class="dim"></p>
+    </div>
+  </section>
+
+  <section id="pause" class="ecran-plein hidden">
+    <div class="carte-accueil">
+      <h1>Pause</h1>
+      <button id="reprendre" class="btn btn-grand">Reprendre la visite</button>
+      <p class="dim">Le journal de la centrale d'accès est consultable sur <a href="/acces" target="_blank">/acces</a>.</p>
+    </div>
+  </section>
+
+  <section id="app" class="ecran-plein hidden">
+    <div class="app-fenetre">
+      <header><b id="appTitre">Application</b> <code id="appUrl"></code>
+        <span class="app-actions"><a id="appOnglet" class="btn btn-small" target="_blank">Ouvrir dans un onglet</a>
+        <button id="appFermer" class="btn btn-small">Fermer (Échap)</button></span></header>
+      <iframe id="appFrame" title="Application"></iframe>
+    </div>
+  </section>
+
+  <script type="module" src="/static/visite/visite.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+cryptography==51.0.1
+chirpstack-api==4.20.2
+grpcio==1.86.0
+protobuf==7.37.0
+googleapis-common-protos==1.76.0

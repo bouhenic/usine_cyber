@@ -1,0 +1,72 @@
+{
+  "nom": "Politique de référence — matrice des flux du cahier des charges (§7)",
+  "objets": {
+    "reseaux": [
+      {"nom": "Z10_BUREAU",      "cidr": "10.77.10.0/24", "commentaire": "Zone 10 · Bureautique"},
+      {"nom": "Z20_DMZ",         "cidr": "10.77.20.0/24", "commentaire": "Zone 20 · DMZ"},
+      {"nom": "Z30_SUPERVISION", "cidr": "10.77.30.0/24", "commentaire": "Zone 30 · Supervision"},
+      {"nom": "Z40_PRODUCTION",  "cidr": "10.77.40.0/24", "commentaire": "Zone 40 · Production"},
+      {"nom": "Z50_IOT",         "cidr": "10.77.50.0/24", "commentaire": "Zone 50 · IoT"},
+      {"nom": "Z99_ADMIN",       "cidr": "10.77.99.0/24", "commentaire": "Zone 99 · Administration"}
+    ],
+    "hotes": [
+      {"nom": "pc_bureau",        "ip": "10.77.10.10", "commentaire": "PC de consultation (bureautique)"},
+      {"nom": "attaquant_it",     "ip": "10.77.10.66", "commentaire": "Poste attaquant bureautique (lot 4)"},
+      {"nom": "consultation",     "ip": "10.77.20.10", "commentaire": "Serveur de consultation 3D (DMZ)"},
+      {"nom": "relais_mqtt",      "ip": "10.77.20.20", "commentaire": "Relais MQTT de la DMZ"},
+      {"nom": "supervision",      "ip": "10.77.30.10", "commentaire": "IHM et collecteur"},
+      {"nom": "poste_ingenierie", "ip": "10.77.30.20", "commentaire": "Poste opérateur / ingénierie"},
+      {"nom": "automate",         "ip": "10.77.40.10", "commentaire": "Automate virtuel"},
+      {"nom": "procede",          "ip": "10.77.40.20", "commentaire": "Procédé et serveur d'E/S"},
+      {"nom": "chirpstack",       "ip": "10.77.50.10", "commentaire": "Serveur LoRaWAN ChirpStack"},
+      {"nom": "broker_iot",       "ip": "10.77.50.11", "commentaire": "Broker MQTT privé des passerelles"},
+      {"nom": "passerelle_lora",  "ip": "10.77.50.20", "commentaire": "Passerelle / émulateur LoRaWAN"},
+      {"nom": "pc_entrepot",      "ip": "10.77.50.40", "commentaire": "PC de l'entrepôt"},
+      {"nom": "attaquant_iot",    "ip": "10.77.50.66", "commentaire": "Poste attaquant IoT (lot 4)"},
+      {"nom": "pilotage",         "ip": "10.77.99.10", "commentaire": "Pilotage enseignant"},
+      {"nom": "collecte",         "ip": "10.77.99.20", "commentaire": "Collecte des journaux et IDS"},
+      {"nom": "dns_ntp",          "ip": "10.77.99.53", "commentaire": "DNS et NTP du laboratoire"}
+    ],
+    "groupes": [
+      {"nom": "hotes_declares", "membres": ["pc_bureau", "consultation", "relais_mqtt", "supervision", "poste_ingenierie",
+                                            "automate", "procede", "chirpstack", "broker_iot", "passerelle_lora"],
+       "commentaire": "Hôtes autorisés vers les services de la zone 99"},
+      {"nom": "hotes_administres", "membres": ["consultation", "relais_mqtt", "supervision", "automate", "chirpstack"],
+       "commentaire": "Hôtes gérés depuis le pilotage"},
+      {"nom": "attaquants", "membres": ["attaquant_it", "attaquant_iot"], "commentaire": "Postes attaquants des scénarios"}
+    ],
+    "services": [
+      {"nom": "web_app",    "proto": "tcp", "ports": "8080", "commentaire": "HTTP des applications (443 avec TLS au CdC)"},
+      {"nom": "modbus",     "proto": "tcp", "ports": "502",  "commentaire": "Modbus TCP"},
+      {"nom": "mqtt",       "proto": "tcp", "ports": "1883", "commentaire": "MQTT (8883 avec TLS au CdC)"},
+      {"nom": "dns_udp",    "proto": "udp", "ports": "53",   "commentaire": "DNS"},
+      {"nom": "dns_tcp",    "proto": "tcp", "ports": "53",   "commentaire": "DNS"},
+      {"nom": "ntp",        "proto": "udp", "ports": "123",  "commentaire": "Synchronisation de temps"},
+      {"nom": "syslog_tls", "proto": "tcp", "ports": "6514", "commentaire": "Journaux TLS"},
+      {"nom": "ssh",        "proto": "tcp", "ports": "22",   "commentaire": "SSH"},
+      {"nom": "https",      "proto": "tcp", "ports": "443",  "commentaire": "HTTPS"}
+    ]
+  },
+  "regles": [
+    {"id": "F01", "actif": true, "profil": "tous", "source": ["pc_bureau"], "destination": ["consultation"], "service": ["web_app"],
+     "action": "passer", "journal": false, "commentaire": "Consultation en lecture seule depuis la bureautique"},
+    {"id": "F03", "actif": true, "profil": "tous", "source": ["supervision"], "destination": ["automate"], "service": ["modbus"],
+     "action": "passer", "journal": false, "commentaire": "Supervision désignée vers l'automate"},
+    {"id": "F04", "actif": true, "profil": "tous", "source": ["supervision"], "destination": ["relais_mqtt"], "service": ["mqtt"],
+     "action": "passer", "journal": false, "commentaire": "Publication de la télémétrie OT"},
+    {"id": "F05", "actif": true, "profil": "tous", "source": ["chirpstack"], "destination": ["relais_mqtt"], "service": ["mqtt"],
+     "action": "passer", "journal": false, "commentaire": "Intégration applicative ChirpStack"},
+    {"id": "F08", "actif": true, "profil": "tous", "source": ["hotes_declares"], "destination": ["dns_ntp"], "service": ["dns_udp", "dns_tcp", "ntp"],
+     "action": "passer", "journal": false, "commentaire": "DNS et synchronisation de temps"},
+    {"id": "F09", "actif": true, "profil": "tous", "source": ["hotes_declares"], "destination": ["collecte"], "service": ["syslog_tls"],
+     "action": "passer", "journal": false, "commentaire": "Envoi des journaux"},
+    {"id": "F10", "actif": true, "profil": "tous", "source": ["pilotage"], "destination": ["hotes_administres"], "service": ["ssh", "https"],
+     "action": "passer", "journal": true, "commentaire": "Administration des hôtes nommés"},
+    {"id": "F12", "actif": true, "profil": "tous", "source": ["pilotage"], "destination": ["attaquants"], "service": ["ssh"],
+     "action": "passer", "journal": true, "commentaire": "Pilotage des scénarios"},
+    {"id": "P1", "actif": true, "profil": "permissif", "source": ["Z10_BUREAU", "Z30_SUPERVISION"], "destination": ["Z40_PRODUCTION"], "service": ["modbus"],
+     "action": "passer", "journal": true, "commentaire": "TROP LARGE — Modbus vers toute la production (ATT-02)"},
+    {"id": "P2", "actif": true, "profil": "permissif", "source": ["Z50_IOT"], "destination": ["relais_mqtt"], "service": ["mqtt"],
+     "action": "passer", "journal": true, "commentaire": "TROP LARGE — toute la zone IoT vers le relais (ATT-04)"}
+  ]
+}

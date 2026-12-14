@@ -1,0 +1,58 @@
+{
+  "licence": "CC0 — Poly Haven",
+  "textures": {
+    "concrete_floor_painted": {
+      "diff": "textures/concrete_floor_painted/concrete_floor_painted_diff_1k.jpg",
+      "nor_gl": "textures/concrete_floor_painted/concrete_floor_painted_nor_gl_1k.jpg",
+      "rough": "textures/concrete_floor_painted/concrete_floor_painted_rough_1k.jpg"
+    },
+    "concrete_floor_02": {
+      "diff": "textures/concrete_floor_02/concrete_floor_02_diff_1k.jpg",
+      "nor_gl": "textures/concrete_floor_02/concrete_floor_02_nor_gl_1k.jpg",
+      "rough": "textures/concrete_floor_02/concrete_floor_02_rough_1k.jpg"
+    },
+    "granite_tile": {
+      "diff": "textures/granite_tile/granite_tile_diff_1k.jpg",
+      "nor_gl": "textures/granite_tile/granite_tile_nor_gl_1k.jpg",
+      "rough": "textures/granite_tile/granite_tile_rough_1k.jpg"
+    },
+    "floor_tiles_06": {
+      "diff": "textures/floor_tiles_06/floor_tiles_06_diff_1k.jpg",
+      "nor_gl": "textures/floor_tiles_06/floor_tiles_06_nor_gl_1k.jpg",
+      "rough": "textures/floor_tiles_06/floor_tiles_06_rough_1k.jpg"
+    },
+    "anti_skid_tiles": {
+      "diff": "textures/anti_skid_tiles/anti_skid_tiles_diff_1k.jpg",
+      "nor_gl": "textures/anti_skid_tiles/anti_skid_tiles_nor_gl_1k.jpg",
+      "rough": "textures/anti_skid_tiles/anti_skid_tiles_rough_1k.jpg"
+    },
+    "asphalt_02": {
+      "diff": "textures/asphalt_02/asphalt_02_diff_1k.jpg",
+      "nor_gl": "textures/asphalt_02/asphalt_02_nor_gl_1k.jpg",
+      "rough": "textures/asphalt_02/asphalt_02_rough_1k.jpg"
+    },
+    "concrete_block_wall": {
+      "diff": "textures/concrete_block_wall/concrete_block_wall_diff_1k.jpg",
+      "nor_gl": "textures/concrete_block_wall/concrete_block_wall_nor_gl_1k.jpg",
+      "rough": "textures/concrete_block_wall/concrete_block_wall_rough_1k.jpg"
+    },
+    "corrugated_iron_02": {
+      "diff": "textures/corrugated_iron_02/corrugated_iron_02_diff_1k.jpg",
+      "nor_gl": "textures/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.jpg",
+      "rough": "textures/corrugated_iron_02/corrugated_iron_02_rough_1k.jpg"
+    },
+    "beige_wall_001": {
+      "diff": "textures/beige_wall_001/beige_wall_001_diff_1k.jpg",
+      "nor_gl": "textures/beige_wall_001/beige_wall_001_nor_gl_1k.jpg",
+      "rough": "textures/beige_wall_001/beige_wall_001_rough_1k.jpg"
+    }
+  },
+  "hdri": "hdri/empty_warehouse_01_1k.hdr",
+  "models": {
+    "Barrel_01": "models/Barrel_01/Barrel_01_1k.gltf",
+    "Barrel_02": "models/Barrel_02/Barrel_02_1k.gltf",
+    "WetFloorSign_01": "models/WetFloorSign_01/WetFloorSign_01_1k.gltf",
+    "Shelf_01": "models/Shelf_01/Shelf_01_1k.gltf",
+    "potted_plant_01": "models/potted_plant_01/potted_plant_01_1k.gltf"
+  }
+}

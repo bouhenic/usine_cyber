@@ -1,0 +1,307 @@
+# Usine virtuelle cyber — six zones séparées par un pare-feu central (cahier des charges §3, §6, §7)
+#
+#   10 Bureautique 10.77.10.0/24   20 DMZ 10.77.20.0/24        30 Supervision 10.77.30.0/24
+#   40 Production  10.77.40.0/24   50 IoT 10.77.50.0/24        99 Administration 10.77.99.0/24
+#
+# Chaque zone est un bridge Docker SANS adresse côté hôte (inhibit_ipv4) : la passerelle .1 de
+# chaque zone est portée par le conteneur « pare-feu », seul routeur entre les zones.
+# gateway_mode_ipv4=nat-unprotected retire la protection « accès direct » de Docker, qui jetterait
+# sinon les paquets routés par le pare-feu (nécessite Docker 28 ou plus récent), et
+# enable_ip_masquerade=false empêche l'hôte de réécrire leurs adresses source.
+# Les conteneurs métier n'ont qu'une interface et aucun droit réseau particulier.
+# Seul « portail-regie » publie des ports sur l'hôte : il relaie chaque accès vers l'interface regie
+# du pare-feu, qui le traduit, le filtre et le compte.
+name: usine-cyber
+
+x-zone: &zone
+  driver: bridge
+  enable_ipv6: false
+
+x-zone-opts: &zone-opts
+  com.docker.network.bridge.inhibit_ipv4: "true"
+  com.docker.network.bridge.gateway_mode_ipv4: nat-unprotected
+  com.docker.network.bridge.enable_ip_masquerade: "false"   # pas de NAT : les adresses source restent vraies
+
+networks:
+  z10_bureau:
+    <<: *zone
+    driver_opts: { <<: *zone-opts, com.docker.network.bridge.name: br-z10 }
+    ipam: { config: [ { subnet: 10.77.10.0/24, gateway: 10.77.10.1 } ] }
+  z20_dmz:
+    <<: *zone
+    driver_opts: { <<: *zone-opts, com.docker.network.bridge.name: br-z20 }
+    ipam: { config: [ { subnet: 10.77.20.0/24, gateway: 10.77.20.1 } ] }
+  z30_supervision:
+    <<: *zone
+    driver_opts: { <<: *zone-opts, com.docker.network.bridge.name: br-z30 }
+    ipam: { config: [ { subnet: 10.77.30.0/24, gateway: 10.77.30.1 } ] }
+  z40_production:
+    <<: *zone
+    driver_opts: { <<: *zone-opts, com.docker.network.bridge.name: br-z40 }
+    ipam: { config: [ { subnet: 10.77.40.0/24, gateway: 10.77.40.1 } ] }
+  z50_iot:
+    <<: *zone
+    driver_opts: { <<: *zone-opts, com.docker.network.bridge.name: br-z50 }
+    ipam: { config: [ { subnet: 10.77.50.0/24, gateway: 10.77.50.1 } ] }
+  z99_admin:
+    <<: *zone
+    driver_opts: { <<: *zone-opts, com.docker.network.bridge.name: br-z99 }
+    ipam: { config: [ { subnet: 10.77.99.0/24, gateway: 10.77.99.1 } ] }
+  regie:
+    # Lien entre l'hôte et le pare-feu uniquement (portail de régie)
+    driver: bridge
+    enable_ipv6: false
+    driver_opts:
+      com.docker.network.bridge.name: br-regie
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.gateway_mode_ipv4: nat-unprotected   # les réponses routées par le pare-feu vers le portail ne sont pas jetées
+    ipam: { config: [ { subnet: 172.30.77.0/24, gateway: 172.30.77.1 } ] }
+
+volumes:
+  chirpstack-pg: {}
+  pare-feu-data: {}
+
+x-durci: &durci
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  sysctls:
+    net.ipv4.ip_unprivileged_port_start: "0"   # écoute sur 502 sans root
+    net.ipv6.conf.all.disable_ipv6: "1"
+
+services:
+  pare-feu:
+    # Routeur et filtre entre les zones : .1 de chaque zone, matrice F01-F13, refus journalisés.
+    # Console web : http://127.0.0.1:8444 — en ligne de commande : docker compose exec pare-feu fw etat
+    # Ne publie aucun port : les accès de l'hôte arrivent par portail-regie (172.30.77.3).
+    build: { context: ., dockerfile: services/pare-feu/Dockerfile }
+    image: usine-cyber/pare-feu:0.1
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.disable_ipv6: "1"
+    environment:
+      FW_PROFIL: protege          # profil du premier démarrage (ensuite : console ou « fw profil »)
+      REGIE_GW: 172.30.77.1
+      # Comptes de la console (à changer : ces valeurs sont connues de tous les élèves du dépôt)
+      FW_MDP_ENSEIGNANT: enseignant-a-changer
+      FW_MDP_DEFENSEUR: defense
+      FW_MDP_AUDITEUR: audit
+    volumes:
+      - pare-feu-data:/var/lib/pare-feu     # politique en vigueur, brouillon, historique des versions
+    # MAC fixes : après un redémarrage du pare-feu, les caches ARP des zones restent valides
+    networks:
+      regie:           { ipv4_address: 172.30.77.2, gw_priority: 1 }   # reçoit les accès relayés par portail-regie
+      z10_bureau:      { ipv4_address: 10.77.10.254, mac_address: 02:77:10:00:00:01 }
+      z20_dmz:         { ipv4_address: 10.77.20.254, mac_address: 02:77:20:00:00:01 }
+      z30_supervision: { ipv4_address: 10.77.30.254, mac_address: 02:77:30:00:00:01 }
+      z40_production:  { ipv4_address: 10.77.40.254, mac_address: 02:77:40:00:00:01 }
+      z50_iot:         { ipv4_address: 10.77.50.254, mac_address: 02:77:50:00:00:01 }
+      z99_admin:       { ipv4_address: 10.77.99.254, mac_address: 02:77:99:00:00:01 }
+
+  portail-regie:
+    # Seul conteneur qui publie des ports sur l'hôte. Une seule interface : le moteur (OrbStack,
+    # Docker Desktop, Docker Engine) n'a aucun choix d'adresse à faire. Chaque port est relayé vers
+    # l'interface regie du pare-feu, qui applique R01-R07 (DNAT), la console et les compteurs.
+    <<: *durci
+    build: { context: ., dockerfile: services/portail-regie/Dockerfile }
+    image: usine-cyber/portail-regie:0.1
+    networks:
+      regie: { ipv4_address: 172.30.77.3 }
+    ports:
+      - "127.0.0.1:8080:8080"   # R01 IHM supervision (10.77.30.10)
+      - "127.0.0.1:8081:8081"   # R02 consultation DMZ (10.77.20.10)
+      - "127.0.0.1:1502:1502"   # R03 automate, TP Modbus (10.77.40.10:502)
+      - "127.0.0.1:7681:7681"   # R04 poste d'ingénierie (10.77.30.20)
+      - "127.0.0.1:7682:7682"   # R05 PC de l'entrepôt (10.77.50.40)
+      - "127.0.0.1:7683:7683"   # R06 PC bureautique (10.77.10.10)
+      - "127.0.0.1:8090:8090"   # R07 ChirpStack (10.77.50.10:8080)
+      - "127.0.0.1:8444:8444"   # console d'administration du pare-feu
+    depends_on: [pare-feu]
+
+  procede:
+    <<: *durci
+    build: { context: ., dockerfile: services/procede/Dockerfile }
+    image: usine-cyber/procede:0.1
+    environment:
+      SIM_SPEED: "2"        # accélération du temps procédé (≈ 1 bouteille par seconde, cadence suivie par le bras)
+      SIM_SEED: "42"
+    networks:
+      z40_production: { ipv4_address: 10.77.40.20 }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 502), 1)"]
+      interval: 10s
+      timeout: 3s
+
+  automate:
+    <<: *durci
+    build: { context: ., dockerfile: services/automate/Dockerfile }
+    image: usine-cyber/automate:0.1
+    environment:
+      IO_HOST: 10.77.40.20
+      PRESENCE_TIMEOUT: "5"
+    networks:
+      z40_production: { ipv4_address: 10.77.40.10 }
+    depends_on:
+      procede: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 502), 1)"]
+      interval: 10s
+      timeout: 3s
+
+  supervision:
+    <<: *durci
+    build: { context: ., dockerfile: services/supervision/Dockerfile }
+    image: usine-cyber/supervision:0.1
+    environment:
+      PLC_HOST: 10.77.40.10
+      MQTT_HOST: 10.77.20.20       # relais MQTT de la DMZ : télémétrie OT (F04) et uplinks LoRaWAN (F05)
+      IOT_PERIODE: "30"
+    networks:
+      z30_supervision: { ipv4_address: 10.77.30.10 }
+    depends_on:
+      automate: { condition: service_healthy }
+
+  poste-ingenierie:
+    # Terminal web (ttyd) : ouvert depuis les écrans de la visite (salle de contrôle, local technique)
+    build: { context: ., dockerfile: services/poste-ingenierie/Dockerfile }
+    image: usine-cyber/poste-ingenierie:0.1
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      z30_supervision: { ipv4_address: 10.77.30.20 }    # poste opérateur / ingénierie (§6)
+
+  pc-bureau:
+    # Poste du service administratif (zone 10) : point de départ des scénarios ATT-01 et ATT-02
+    build: { context: ., dockerfile: services/pc-bureau/Dockerfile }
+    image: usine-cyber/pc-bureau:0.1
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN, NET_BIND_SERVICE]   # capture (dumpcap) et nmap sans être root
+    networks:
+      z10_bureau: { ipv4_address: 10.77.10.10 }
+
+  # ---------------------------------------------------------------------------------------
+  # Zone 20 · DMZ — consultation en lecture seule et relais MQTT
+  # ---------------------------------------------------------------------------------------
+  consultation:
+    # Même programme que la supervision, MODE=consultation : ne parle jamais à l'automate,
+    # lit la télémétrie sur le relais (F06) et ne sert que la lecture (FON-06)
+    <<: *durci
+    image: usine-cyber/supervision:0.1
+    environment:
+      MODE: consultation
+      MQTT_HOST: 10.77.20.20
+    networks:
+      z20_dmz: { ipv4_address: 10.77.20.10 }
+    depends_on: [supervision, relais-mqtt]
+
+  relais-mqtt:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./services/lorawan/config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      z20_dmz: { ipv4_address: 10.77.20.20 }
+
+  # ---------------------------------------------------------------------------------------
+  # Zone 50 · IoT — chaîne LoRaWAN de l'entrepôt
+  #   capteurs (émulés) --radio--> passerelle (émulée) --UDP 1700--> Gateway Bridge
+  #   --MQTT (broker privé 10.77.50.11, F07)--> ChirpStack --MQTT application/... (F05)-->
+  #   relais DMZ 10.77.20.20 --> supervision et consultation
+  # Configurations ChirpStack d'après github.com/chirpstack/chirpstack-docker (licence MIT).
+  # ---------------------------------------------------------------------------------------
+  chirpstack:
+    image: chirpstack/chirpstack:4
+    command: -c /etc/chirpstack
+    restart: unless-stopped
+    volumes:
+      - ./services/lorawan/config/chirpstack:/etc/chirpstack:ro
+    environment:
+      MQTT_BROKER_HOST: mosquitto      # broker privé des passerelles (F07)
+      MQTT_RELAY_HOST: 10.77.20.20     # intégration applicative vers le relais DMZ (F05)
+      REDIS_HOST: redis
+      POSTGRESQL_HOST: postgres
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.10 }   # interface web via le pare-feu : 127.0.0.1:8090 (admin/admin, TP)
+    depends_on: [postgres, redis, mosquitto]
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./services/lorawan/config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.11 }
+
+  postgres:
+    image: postgres:14-alpine
+    restart: unless-stopped
+    volumes:
+      - ./services/lorawan/config/postgresql/initdb:/docker-entrypoint-initdb.d:ro
+      - chirpstack-pg:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: chirpstack
+      POSTGRES_PASSWORD: chirpstack
+      POSTGRES_DB: chirpstack
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.12 }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 300 1 --save 60 100 --appendonly no
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.13 }
+
+  gateway-bridge:
+    image: chirpstack/chirpstack-gateway-bridge:4
+    restart: unless-stopped
+    volumes:
+      - ./services/lorawan/config/gateway-bridge:/etc/chirpstack-gateway-bridge:ro
+    environment:
+      INTEGRATION__MQTT__EVENT_TOPIC_TEMPLATE: eu868/gateway/{{ .GatewayID }}/event/{{ .EventType }}
+      INTEGRATION__MQTT__STATE_TOPIC_TEMPLATE: eu868/gateway/{{ .GatewayID }}/state/{{ .StateType }}
+      INTEGRATION__MQTT__COMMAND_TOPIC_TEMPLATE: eu868/gateway/{{ .GatewayID }}/command/#
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.15 }
+    depends_on: [mosquitto]
+
+  lorawan-provision:
+    # Exécution unique : crée passerelle, profil, application et capteurs (idempotent)
+    <<: *durci
+    restart: on-failure
+    build: { context: ., dockerfile: services/lorawan/Dockerfile }
+    image: usine-cyber/lorawan:0.1
+    command: ["python", "-u", "provision.py"]
+    environment:
+      CHIRPSTACK: 10.77.50.10:8080
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.14 }
+    depends_on: [chirpstack]
+
+  lorawan-emulateur:
+    <<: *durci
+    build: { context: ., dockerfile: services/lorawan/Dockerfile }
+    image: usine-cyber/lorawan:0.1
+    environment:
+      BRIDGE_HOST: 10.77.50.15
+      PERIODE: "30"
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.20 }
+    depends_on:
+      lorawan-provision: { condition: service_completed_successfully }
+      gateway-bridge: { condition: service_started }
+
+  pc-entrepot:
+    # Poste Linux de la logistique, branché dans la zone IoT (terminal web, écran de l'entrepôt dans la visite)
+    build: { context: ., dockerfile: services/pc-entrepot/Dockerfile }
+    image: usine-cyber/pc-entrepot:0.1
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN, NET_BIND_SERVICE]   # capture (dumpcap) et nmap sans être root
+    networks:
+      z50_iot: { ipv4_address: 10.77.50.40 }

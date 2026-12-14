@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1016'/%3E%3Cpath d='M5 27V14l6 4v-4l6 4v-4l6 4V7h4v20z' fill='%234fc3f7'/%3E%3C/svg%3E">
+  <title>Contrôle d'accès — journal</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body { overflow: auto; }
+    main { padding: 10px 14px; display: grid; gap: 10px; grid-template-columns: 2fr 1fr; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--dim); font-weight: 400; position: sticky; top: 0; background: var(--bg); }
+    tr.refus td { color: var(--bad); }
+    tr.sortie td { color: var(--dim); }
+    .scroll { max-height: calc(100vh - 140px); overflow: auto; }
+    .filtres { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+    input, select { font: inherit; background: var(--bg3); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+    .statut-inactif { color: var(--warn); }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="prompt">$</span> controle_acces <span class="dim">/ journal de la centrale</span></div>
+    <div class="badges"><span id="maj" class="badge">…</span></div>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Événements</h2>
+      <div class="filtres">
+        <label>Filtre <input id="q" placeholder="UID, titulaire, porte…"></label>
+        <label><input type="checkbox" id="refus"> refus seulement</label>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Heure</th><th>Porte</th><th>Technologie</th><th>UID</th><th>Titulaire</th><th>Statut du badge</th><th>Décision</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section>
+      <div class="card">
+        <h2>Badges enregistrés</h2>
+        <table><thead><tr><th>Badge</th><th>Titulaire</th><th>Rôle</th><th>Statut</th></tr></thead><tbody id="badges"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Lecteurs</h2>
+        <table><thead><tr><th>Porte</th><th>Technologies</th><th>Rôles autorisés</th></tr></thead><tbody id="lecteurs"></tbody></table>
+      </div>
+    </section>
+  </main>
+  <script>
+    const $ = s => document.querySelector(s);
+    const esc = t => String(t ?? "—").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    let data = null;
+    function render() {
+      if (!data) return;
+      const q = $("#q").value.toLowerCase(), onlyRefus = $("#refus").checked;
+      const rows = data.journal.slice().reverse().filter(e =>
+        (!onlyRefus || e.decision === "refus") &&
+        (!q || [e.uid, e.titulaire, e.porte, e.badge].join(" ").toLowerCase().includes(q)));
+      $("#rows").innerHTML = rows.map(e => `<tr class="${e.decision === "refus" ? "refus" : e.decision === "sortie" ? "sortie" : ""}">
+        <td>${new Date(e.ts * 1000).toLocaleTimeString("fr-FR")}</td><td>${esc(e.porte)}</td><td>${esc(e.techno)}</td>
+        <td><code>${esc(e.uid)}</code></td><td>${esc(e.titulaire)}</td><td>${esc(e.statut_badge)}</td>
+        <td>${e.decision.toUpperCase()}${e.raison ? " — " + esc(e.raison) : ""}</td></tr>`).join("") || '<tr><td colspan="7" class="dim">aucun événement</td></tr>';
+      $("#badges").innerHTML = data.badges.map(b => `<tr><td>${esc(b.id)}</td><td>${esc(b.titulaire)}</td><td>${esc(b.role)}</td>
+        <td class="${b.statut === "actif" ? "" : "statut-inactif"}">${esc(b.statut)}</td></tr>`).join("");
+      $("#lecteurs").innerHTML = Object.values(data.lecteurs).map(l => `<tr><td>${esc(l.porte)}</td><td>${l.technos.map(esc).join("<br>")}</td><td>${l.roles.map(esc).join(", ")}</td></tr>`).join("");
+    }
+    async function load() {
+      try {
+        data = await (await fetch("/api/acces")).json();
+        $("#maj").textContent = "mis à jour " + new Date().toLocaleTimeString("fr-FR");
+        render();
+      } catch { $("#maj").textContent = "centrale injoignable"; }
+    }
+    $("#q").addEventListener("input", render);
+    $("#refus").addEventListener("change", render);
+    load(); setInterval(load, 2000);
+  </script>
+</body>
+</html>

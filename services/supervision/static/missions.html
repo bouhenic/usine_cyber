@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1016'/%3E%3Cpath d='M5 27V14l6 4v-4l6 4v-4l6 4V7h4v20z' fill='%234fc3f7'/%3E%3C/svg%3E">
+  <title>Usine virtuelle cyber — Missions</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    html, body { height: auto; min-height: 100%; }
+    main { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(360px, 1.4fr); gap: 14px; padding: 14px; max-width: 1400px; margin: 0 auto; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    section { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+    h2 { margin: 0 0 10px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+    h3 { margin: 0 0 6px; font-size: 14px; }
+    button { font: inherit; color: var(--fg); background: var(--bg3); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+    button:hover { border-color: var(--acc); }
+    button.prim { border-color: var(--acc); color: var(--acc); }
+    button.danger { border-color: var(--bad); color: var(--bad); }
+    button:disabled { opacity: .45; cursor: default; }
+    input, select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+    .mission { border: 1px solid var(--line); border-radius: 5px; padding: 10px; margin-bottom: 10px; background: var(--bg3); }
+    .mission .meta { color: var(--dim); font-size: 12px; margin: 4px 0 8px; }
+    .fait { color: var(--ok); }
+    .fiche p { margin: 0 0 8px; }
+    .chrono { font-size: 22px; font-weight: 700; }
+    .chrono.depasse { color: var(--warn); }
+    .indice { border-left: 3px solid var(--warn); padding: 4px 8px; margin: 6px 0; background: var(--bg3); }
+    .msg { margin-top: 10px; padding: 8px 10px; border-radius: 4px; }
+    .msg.ok { border: 1px solid var(--ok); color: var(--ok); }
+    .msg.ko { border: 1px solid var(--bad); color: var(--bad); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+    th { color: var(--dim); font-weight: 400; }
+    td.c, th.c { text-align: center; }
+    .liens a { color: var(--acc); margin-right: 14px; }
+    .rangee { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .score { font-size: 15px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="prompt">$</span> usine_cyber <span class="dim">/ missions</span></div>
+    <div class="badges">
+      <span class="badge score">score <b id="score">0</b></span>
+      <button id="reinit" class="danger" title="Remet la centrale d'accès, le journal et le score à zéro">Réinitialiser le jeu</button>
+    </div>
+  </header>
+  <main>
+    <div>
+      <section>
+        <h2>Missions</h2>
+        <div id="liste"></div>
+      </section>
+      <section style="margin-top:14px">
+        <h2>Outils</h2>
+        <p class="liens"><a href="/acces" target="_blank">Journal d'accès ↗</a><a href="/visite" target="_blank">Visite 3D ↗</a><a href="/" target="_blank">Supervision ↗</a></p>
+        <p class="dim">Dans la visite, les badges des profils sont ceux de la centrale : un badge révoqué y est refusé, un droit retiré y ferme la porte.</p>
+      </section>
+    </div>
+    <div>
+      <section id="encours" class="hidden">
+        <div class="rangee" style="justify-content:space-between;margin-top:0">
+          <h2 id="titre" style="margin:0"></h2>
+          <span><span class="chrono" id="chrono">00:00</span> <span class="dim" id="cible"></span></span>
+        </div>
+        <div class="fiche" id="fiche" style="margin-top:10px"></div>
+        <div id="postes"></div>
+        <div id="indices"></div>
+        <div class="rangee" id="zoneQuestion"></div>
+        <div class="rangee">
+          <button class="prim" id="verifier">Vérifier</button>
+          <button id="indice">Indice</button>
+          <button id="abandon">Abandonner</button>
+          <span class="dim" id="erreurs"></span>
+        </div>
+        <div id="message"></div>
+      </section>
+      <section id="repos">
+        <h2>Mission</h2>
+        <p class="dim">Choisissez une mission à gauche. Le chronomètre démarre aussitôt.</p>
+        <div id="dernier"></div>
+      </section>
+      <section style="margin-top:14px">
+        <h2>Centrale d'accès · badges</h2>
+        <table><thead><tr><th>Badge</th><th>Titulaire</th><th>Rôle</th><th>Technologie</th><th>Statut</th></tr></thead><tbody id="badges"></tbody></table>
+      </section>
+      <section style="margin-top:14px">
+        <h2>Centrale d'accès · droits par porte</h2>
+        <table><thead id="tete"></thead><tbody id="droits"></tbody></table>
+        <div class="rangee"><button class="prim" id="appliquer" disabled>Appliquer les droits</button><span class="dim" id="droitsEtat"></span></div>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    const $ = s => document.querySelector(s);
+    const ROLES = ["visiteur", "operateur", "technicien", "magasinier", "enseignant"];
+    const NOMS = { visiteur: "Visiteur", operateur: "Opérateur", technicien: "Technicien", magasinier: "Magasinier", enseignant: "Enseignant" };
+    const echap = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const mmss = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    let etat = null, decalage = 0, droitsModifies = false, missionAffichee = null;
+
+    async function api(url, corps) {
+      const r = await fetch(url, corps === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    }
+
+    function afficherJeu(e) {
+      etat = e;
+      $("#score").textContent = e.score;
+      $("#liste").innerHTML = e.missions.map(m => `
+        <div class="mission">
+          <h3>${echap(m.id)} · ${echap(m.titre)}</h3>
+          <div class="meta">${echap(m.domaine)} · temps cible ${mmss(m.temps_cible)}</div>
+          <div>${echap(m.resume)}</div>
+          <div class="rangee">${m.terminee
+            ? `<span class="fait">✓ ${m.terminee.points} pts en ${mmss(m.terminee.duree)}</span><button data-id="${m.id}">Rejouer</button>`
+            : `<button class="prim" data-id="${m.id}">Démarrer</button>`}</div>
+        </div>`).join("");
+      $("#liste").querySelectorAll("button[data-id]").forEach(b => b.addEventListener("click", () => demarrer(b.dataset.id)));
+      const ec = e.en_cours;
+      $("#encours").classList.toggle("hidden", !ec);
+      $("#repos").classList.toggle("hidden", !!ec);
+      if (!ec) { missionAffichee = null; return; }
+      decalage = ec.maintenant - Date.now() / 1000;
+      if (missionAffichee !== ec.id + ec.debut) {           // nouvelle mission : fiche et champ de réponse
+        missionAffichee = ec.id + ec.debut;
+        $("#titre").textContent = `${ec.id} · ${ec.titre}`;
+        $("#fiche").innerHTML = ec.fiche.map(l => `<p>${echap(l)}</p>`).join("");
+        $("#postes").innerHTML = ec.fiches_de_poste ? `<table style="margin-bottom:8px"><thead><tr><th>Fiche de poste</th><th>Portes autorisées</th></tr></thead><tbody>${
+          Object.entries(ec.fiches_de_poste).map(([r, p]) => `<tr><td>${NOMS[r]}</td><td>${echap(p)}</td></tr>`).join("")}</tbody></table>` : "";
+        $("#zoneQuestion").innerHTML = ec.question ? `<label for="reponse">${echap(ec.question)}</label><input id="reponse" size="6" inputmode="numeric">` : "";
+        $("#message").innerHTML = "";
+      }
+      $("#cible").textContent = `/ ${mmss(ec.temps_cible)}`;
+      $("#indices").innerHTML = ec.indices.map((t, i) => `<div class="indice"><b>Indice ${i + 1}.</b> ${echap(t)}</div>`).join("");
+      $("#indice").disabled = !ec.indices_restants;
+      $("#indice").textContent = ec.indices_restants ? `Indice (−${ec.prochain_cout} pts)` : "Plus d'indice";
+      $("#erreurs").textContent = ec.erreurs ? `${ec.erreurs} vérification(s) ratée(s), −15 pts chacune` : "";
+    }
+
+    function afficherCentrale(d) {
+      $("#badges").innerHTML = d.badges.map(b => `<tr>
+        <td>${echap(b.id)}</td><td>${echap(b.titulaire)}</td><td>${NOMS[b.role] || echap(b.role)}</td>
+        <td class="dim">${Object.values(b.technos).map(echap).join("<br>")}</td>
+        <td><select data-badge="${echap(b.id)}" aria-label="Statut du badge ${echap(b.id)}">${["actif", "perdu", "révoqué"].map(s =>
+          `<option ${s === b.statut ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`).join("");
+      $("#badges").querySelectorAll("select").forEach(s => s.addEventListener("change", async () => {
+        await api("/api/acces/badge_statut", { id: s.dataset.badge, statut: s.value }); rafraichir();
+      }));
+      if (droitsModifies) return;                         // ne pas écraser une saisie en cours
+      $("#tete").innerHTML = `<tr><th>Porte</th>${ROLES.map(r => `<th class="c">${NOMS[r]}</th>`).join("")}</tr>`;
+      $("#droits").innerHTML = Object.entries(d.lecteurs).map(([id, l]) => `<tr><td>${echap(l.porte)}<br><span class="dim">${l.technos.map(echap).join(" · ")}</span></td>${
+        ROLES.map(r => `<td class="c"><input type="checkbox" data-lecteur="${id}" data-role="${r}" ${l.roles.includes(r) ? "checked" : ""} aria-label="${NOMS[r]} — ${echap(l.porte)}"></td>`).join("")}</tr>`).join("");
+      $("#droits").querySelectorAll("input").forEach(c => c.addEventListener("change", () => {
+        droitsModifies = true; $("#appliquer").disabled = false; $("#droitsEtat").textContent = "modifications non appliquées";
+      }));
+    }
+
+    async function rafraichir() {
+      try {
+        const [jeu, centrale] = await Promise.all([api("/api/jeu"), api("/api/acces")]);
+        afficherJeu(jeu); afficherCentrale(centrale);
+      } catch (e) { $("#droitsEtat").textContent = "serveur injoignable"; }
+    }
+
+    async function demarrer(id) {
+      if (etat?.en_cours && !confirm("Une mission est en cours. L'abandonner pour démarrer celle-ci ?")) return;
+      droitsModifies = false; $("#appliquer").disabled = true; $("#droitsEtat").textContent = "";
+      afficherJeu(await api("/api/jeu/demarrer", { id }));
+      rafraichir();
+    }
+
+    $("#appliquer").addEventListener("click", async () => {
+      const lignes = {};
+      $("#droits").querySelectorAll("input").forEach(c => { (lignes[c.dataset.lecteur] ??= []); if (c.checked) lignes[c.dataset.lecteur].push(c.dataset.role); });
+      for (const [lecteur, roles] of Object.entries(lignes)) await api("/api/acces/lecteur_roles", { lecteur, roles });
+      droitsModifies = false; $("#appliquer").disabled = true; $("#droitsEtat").textContent = "droits appliqués";
+      rafraichir();
+    });
+    $("#indice").addEventListener("click", async () => afficherJeu(await api("/api/jeu/indice", {})));
+    $("#abandon").addEventListener("click", async () => { if (confirm("Abandonner la mission ? La centrale revient à son état d'origine.")) { afficherJeu(await api("/api/jeu/abandonner", {})); rafraichir(); } });
+    $("#verifier").addEventListener("click", async () => {
+      const r = await api("/api/jeu/verifier", { reponse: $("#reponse")?.value ?? "" });
+      afficherJeu(r);
+      const html = `<div class="msg ${r.ok ? "ok" : "ko"}">${echap(r.message)}${r.ok ? ` · <b>+${r.points} pts</b>` : ""}</div>`;
+      if (r.ok) $("#dernier").innerHTML = html; else $("#message").innerHTML = html;
+    });
+    $("#reinit").addEventListener("click", async () => {
+      if (!confirm("Réinitialiser le jeu ? Le score, le journal d'accès et la configuration des badges reviennent à zéro.")) return;
+      droitsModifies = false; afficherJeu(await api("/api/jeu/reinitialiser", {})); $("#dernier").innerHTML = ""; rafraichir();
+    });
+    setInterval(() => {
+      const ec = etat?.en_cours; if (!ec) return;
+      const t = Date.now() / 1000 + decalage - ec.debut;
+      $("#chrono").textContent = mmss(t); $("#chrono").classList.toggle("depasse", t > ec.temps_cible);
+    }, 250);
+    setInterval(rafraichir, 3000);
+    rafraichir();
+  </script>
+</body>
+</html>

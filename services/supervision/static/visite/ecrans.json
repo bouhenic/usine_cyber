@@ -1,0 +1,12 @@
+{
+  "_aide": "Chaque écran de la visite pointe vers une application. type : url (ouverte dans un panneau) ou cctv. Les URL absolues (http://…) sont ouvertes telles quelles ; certaines applications refusent l'affichage en cadre (X-Frame-Options) : utiliser alors le bouton « Ouvrir dans un onglet ».",
+  "pupitre1_gauche":  { "titre": "IHM de supervision", "type": "url", "url": "/" },
+  "pupitre1_droite":  { "titre": "Journal des accès", "type": "url", "url": "/acces" },
+  "pupitre2_gauche":  { "titre": "Terminal — poste d'ingénierie", "type": "url", "url": "http://127.0.0.1:7681/" },
+  "pupitre2_droite":  { "titre": "Consultation DMZ (lecture seule)", "type": "url", "url": "http://127.0.0.1:8081/" },
+  "pupitre3_gauche":  { "titre": "ChirpStack — serveur LoRaWAN", "type": "url", "url": "http://127.0.0.1:8090/" },
+  "pupitre3_droite":  { "titre": "Application libre 2", "type": "url", "url": "/static/visite/aide-ecrans.html" },
+  "maintenance":      { "titre": "Console du pare-feu central", "type": "url", "url": "http://127.0.0.1:8444/" },
+  "pc_entrepot":      { "titre": "Terminal — PC de l'entrepôt (zone 50)", "type": "url", "url": "http://127.0.0.1:7682/" },
+  "videosurveillance":{ "titre": "Vidéosurveillance", "type": "cctv" }
+}

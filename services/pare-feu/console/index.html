@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PF-USINE · Console d'administration</title>
+  <link rel="stylesheet" href="console.css">
+</head>
+<body>
+  <!-- Connexion -->
+  <div id="connexion" class="ecran-connexion">
+    <form id="formConnexion" class="boite-connexion">
+      <div class="logo"><span class="logo-icone">▣</span> PF-USINE</div>
+      <p class="sous-titre">Pare-feu central · usine virtuelle</p>
+      <label>Compte
+        <select name="compte">
+          <option value="auditeur">auditeur (lecture)</option>
+          <option value="defenseur" selected>defenseur (administration)</option>
+          <option value="enseignant">enseignant</option>
+        </select>
+      </label>
+      <label>Mot de passe <input type="password" name="mdp" autocomplete="current-password" required></label>
+      <button type="submit" class="btn btn-primaire">Se connecter</button>
+      <p id="erreurConnexion" class="erreur"></p>
+    </form>
+  </div>
+
+  <!-- Application -->
+  <div id="appli" hidden>
+    <header class="barre">
+      <div class="logo"><span class="logo-icone">▣</span> PF-USINE <span class="modele">· pare-feu central</span></div>
+      <div class="barre-centre">
+        <span id="badgeProfil" class="badge"></span>
+        <span id="badgeBrouillon" class="badge badge-brouillon" hidden>Brouillon non appliqué</span>
+      </div>
+      <div class="barre-droite">
+        <span id="utilisateur"></span>
+        <button id="btnDeconnexion" class="btn btn-lien">Déconnexion</button>
+      </div>
+    </header>
+    <nav class="menu">
+      <div class="menu-titre">Supervision</div>
+      <a data-page="tableau" class="actif">Tableau de bord</a>
+      <a data-page="journal">Journaux</a>
+      <div class="menu-titre">Configuration</div>
+      <a data-page="filtrage">Filtrage</a>
+      <a data-page="objets">Objets réseau</a>
+      <a data-page="nat">Traduction (régie)</a>
+      <a data-page="profils">Profils</a>
+      <div class="menu-titre">Outils</div>
+      <a data-page="tester">Vérifier un flux</a>
+      <a data-page="nft">Configuration générée</a>
+      <a data-page="historique">Historique et audit</a>
+    </nav>
+    <main id="contenu"></main>
+  </div>
+
+  <!-- Fenêtre modale -->
+  <div id="modale" class="modale" hidden><div class="modale-boite" id="modaleBoite"></div></div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="console.js"></script>
+</body>
+</html>

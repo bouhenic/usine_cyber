@@ -1,0 +1,8 @@
+echo "PC de l'entrepôt — zone 50 · IoT ($(hostname -I 2>/dev/null | awk '{print $1}'), passerelle 10.77.50.1 = pare-feu)"
+echo "  ip -br addr                                   adresse et réseau du poste"
+echo "  nmap -sn 10.77.50.0/24                         machines de la zone"
+echo "  mosquitto_sub -h 10.77.50.11 -t '#' -v        broker privé des passerelles (F07) : trames radio chiffrées"
+echo "  mosquitto_sub -h 10.77.20.20 -t 'application/#' | jq .object"
+echo "                                                relais DMZ (mesures en clair) : refusé en profil protégé,"
+echo "                                                autorisé en profil permissif (règle P2, scénario ATT-04)"
+echo "  tshark -i eth0                                 capture (réseau commuté : trafic du poste seulement)"

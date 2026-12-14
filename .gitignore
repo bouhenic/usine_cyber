@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.venv/
+node_modules/
+# Sauvegardes / paquets de mise à jour locaux
+_maj_*/
+*.zip

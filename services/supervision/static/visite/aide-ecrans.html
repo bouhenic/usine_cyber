@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Configurer les écrans</title><link rel="stylesheet" href="/static/style.css">
+<style>body{overflow:auto;padding:16px;max-width:760px;margin:auto} pre{background:var(--bg2);padding:10px;border-radius:6px;overflow:auto} code{color:var(--acc)}</style></head>
+<body>
+<h1 style="font-size:18px">Écran libre — à configurer</h1>
+<p>Les écrans de la salle de contrôle sont décrits dans <code>services/supervision/static/visite/ecrans.json</code>. Remplacez l'URL de cet écran par l'application de votre choix, par exemple :</p>
+<pre>"pupitre3_gauche": { "titre": "ChirpStack", "type": "url", "url": "http://127.0.0.1:8090/" }</pre>
+<p>Puis reconstruisez la supervision : <code>docker compose up -d --build supervision</code>. Si l'application refuse l'affichage en cadre (en-tête <code>X-Frame-Options</code>), le bouton « Ouvrir dans un onglet » du panneau l'ouvre à part.</p>
+</body></html>
